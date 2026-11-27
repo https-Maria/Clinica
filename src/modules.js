@@ -2,6 +2,7 @@ import './modules.css';
 import { divideRecebimento } from './finance.js';
 import { renderReminders } from './reminders.js';
 import { renderGoogleCalendar } from './google-calendar.js';
+import { exportPatientsExcel } from './patients-report.js';
 import { invoiceAction, recurringExpenseAction, reverseReceiptAction, weeklyDetails, monthlyFinanceDetails, auditDetails } from './operations.js';
 
 const definitions = {
@@ -233,7 +234,7 @@ export async function renderModule(db,page,target,notify,role='staff') {
     return;
   }
   const data=Object.fromEntries(tables.map((table,i)=>[table,results[i].data||[]]));
-  if(page==='relatorios') {renderReports(target,data);return;}
+  if(page==='relatorios') {renderReports(db,target,data,notify);return;}
   const config=definitions[page];
   if(!config){target.textContent='Módulo não encontrado.';return;}
   const records=data[page]||[];
@@ -283,7 +284,7 @@ export async function renderModule(db,page,target,notify,role='staff') {
   }
   search.addEventListener('input',draw);draw();
 }
-function renderReports(target,data){
+function renderReports(db,target,data,notify){
   const card=node('section','card reports');
   card.append(node('h2','','Relatórios de apoio'),node('p','muted','Dados do sistema até a data atual. Use CSV ou imprima em PDF pelo navegador.'));
   const now=new Date(), weekStart=new Date(now);
@@ -331,7 +332,33 @@ function renderReports(target,data){
   }
   card.append(mini);
   const buttons=node('div','actions report-actions');
-  buttons.append(button('Pacientes ativos · CSV',()=>csvExport('pacientes_ativos', ['name','phone','start_date','end_date'],activePatients)),
+  const exportPatientsButton=button('Exportar pacientes · Excel',async()=>{
+    exportPatientsButton.disabled=true;
+    const original=exportPatientsButton.textContent;
+    exportPatientsButton.textContent='Preparando Excel…';
+    try{
+      const all=[];
+      const pageSize=500;
+      let complete=false;
+      for(let offset=0;offset<50000;offset+=pageSize){
+        const {data:chunk,error}=await db.from('patients').select('*')
+          .is('deleted_at',null).order('id',{ascending:true})
+          .range(offset,offset+pageSize-1);
+        if(error)throw new Error('Não foi possível carregar os pacientes: '+error.message);
+        all.push(...(chunk||[]));
+        if((chunk||[]).length<pageSize){complete=true;break;}
+      }
+      if(!complete)throw new Error('Quantidade de registros acima do limite de exportação.');
+      await exportPatientsExcel(all);
+      notify('Relatório de pacientes exportado em Excel.');
+    }catch(error){
+      notify('Falha na exportação Excel: '+(error?.message||'erro desconhecido'),true);
+    }finally{
+      exportPatientsButton.disabled=false;
+      exportPatientsButton.textContent=original;
+    }
+  });
+  buttons.append(exportPatientsButton,
     button('Altas do mês · CSV',()=>csvExport('altas_mes',['name','end_date','phone'],monthlyDischarges)),
     button('Atendimentos da semana · CSV',()=>csvExport('atendimentos_semana',['horario','paciente','profissional','situacao','observacoes'],weekRows)),
     button('Estimativa de repasses · CSV',()=>csvExport('estimativa_repasses',['profissional','recebimentos','estimativa'],estimateRows)),
