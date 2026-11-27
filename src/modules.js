@@ -234,7 +234,7 @@ export async function renderModule(db,page,target,notify,role='staff') {
     return;
   }
   const data=Object.fromEntries(tables.map((table,i)=>[table,results[i].data||[]]));
-  if(page==='relatorios') {renderReports(db,target,data,notify);return;}
+  if(page==='relatorios') {await renderReports(db,target,data,notify);return;}
   const config=definitions[page];
   if(!config){target.textContent='Módulo não encontrado.';return;}
   const records=data[page]||[];
@@ -284,7 +284,7 @@ export async function renderModule(db,page,target,notify,role='staff') {
   }
   search.addEventListener('input',draw);draw();
 }
-function renderReports(db,target,data,notify){
+async function renderReports(db,target,data,notify){
   const card=node('section','card reports');
   card.append(node('h2','','Relatórios de apoio'),node('p','muted','Dados do sistema até a data atual. Use CSV ou imprima em PDF pelo navegador.'));
   const now=new Date(), weekStart=new Date(now);
@@ -317,13 +317,22 @@ function renderReports(db,target,data,notify){
     estimativa:Math.round(x.valor*100)/100
   }));
   const estimatedTotal=estimateRows.reduce((s,x)=>s+x.estimativa,0);
-  const activePatients=data.patients.filter(p=>p.active);
+  const currentPatients=data.patients.filter(p=>!p.deleted_at);
+  const activePatients=currentPatients.filter(p=>p.active);
+  const inactivePatients=currentPatients.filter(p=>!p.active);
+  const [activeCount,inactiveCount]=await Promise.all([
+    db.from('patients').select('id',{count:'exact',head:true}).is('deleted_at',null).eq('active',true),
+    db.from('patients').select('id',{count:'exact',head:true}).is('deleted_at',null).eq('active',false)
+  ]);
+  const totalActive=activeCount.error?activePatients.length:activeCount.count;
+  const totalInactive=inactiveCount.error?inactivePatients.length:inactiveCount.count;
   const earned=data.receipts.filter(x=>!isReversed(x.id,data)).reduce((s,x)=>s+Number(x.amount),0);
   const expenses=data.expenses.filter(x=>x.active&&x.paid_on).reduce((s,x)=>s+Number(x.amount),0);
   const paidPayout=data.payouts.filter(x=>x.active&&x.status==='pago').reduce((s,x)=>s+Number(x.amount),0);
   const mini=node('div','cards');
   for(const [label,value] of [
-    ['Pacientes ativos',activePatients.length],['Altas neste mês',monthlyDischarges.length],
+    ['Pacientes cadastrados',totalActive+totalInactive],['Pacientes ativos',totalActive],
+    ['Pacientes inativos',totalInactive],['Altas neste mês',monthlyDischarges.length],
     ['Atendimentos na semana',counts.realizado],['Faltas na semana',counts.falta],
     ['Cancelamentos na semana',counts.cancelado],['Recebimentos registrados',fmtMoney(earned)],
     ['Despesas pagas registradas',fmtMoney(expenses)],['Repasses pagos registrados',fmtMoney(paidPayout)]
