@@ -11,11 +11,24 @@ const supabase = apiUrl && apiKey && !apiKey.includes('COLOQUE_') ? createClient
 const state = { user: null, authorized: false, role: 'staff', page: 'inicio', patients: [], professionals: [] };
 const schemas = {
   patients: [
-    ['name','Nome completo','text',true],['birth_date','Nascimento','date'],
-    ['phone','Telefone','tel'],['guardian_name','Responsável','text'],
-    ['guardian_phone','Telefone do responsável','tel'],['email','E-mail','email'],
-    ['address','Endereço','text'],['start_date','Data de início','date'],
-    ['end_date','Data de encerramento','date'],['end_reason','Motivo do encerramento','end_reason'],['notes','Observações administrativas','textarea']
+    ['name','Nome completo','text',true],['birth_date','Data de nascimento','date'],
+    ['cpf','CPF','text'],['rg','RG','text'],['sex','Sexo','sexo'],
+    ['phone','Telefone','tel'],['email','E-mail','email'],
+    ['guardian_name','Responsável','text'],['guardian_phone','Telefone do responsável','tel'],
+    ['street','Rua','text'],['street_number','Número','text'],
+    ['neighborhood','Bairro','text'],['city','Cidade','text'],
+    ['state','Estado','text'],['postal_code','CEP','text'],
+    ['address','Endereço consolidado','textarea'],['occupation','Profissão','text'],
+    ['main_complaint','Queixa principal (informação sensível)','textarea'],
+    ['insurance_provider','Convênio','text'],['insurance_member_number','Número do convênio','text'],
+    ['class_group','Turma / horário','text'],['weekdays','Dias da semana','text'],
+    ['service_category','Categoria / modalidade','text'],
+    ['session_package_count','Pacote de sessões (histórico importado)','number'],
+    ['sessions_completed_count','Sessões realizadas (histórico importado)','number'],
+    ['start_date','Início do atendimento','date'],['end_date','Data de encerramento','date'],
+    ['end_reason','Motivo do encerramento','end_reason'],
+    ['source_created_on','Cadastro original na planilha','date'],
+    ['notes','Observações administrativas','textarea']
   ],
   professionals: [
     ['name','Nome completo','text',true],['phone','Telefone','tel'],
@@ -193,7 +206,11 @@ function renderTable(view) {
           btn(row.active?'Inativar':'Reativar',()=>changeStatus(row),'secondary small'));
         if(isPatient&&state.role==='admin')controls.append(btn('Excluir',()=>deletePatient(row),'danger small'));
       }
-      line.append(element('td',{},row.name),
+      const nameCell=element('td',{},row.name);
+      if(isPatient&&row.possible_duplicate_name){
+        nameCell.append(element('span',{class:'potential-duplicate'},'Possível nome repetido'));
+      }
+      line.append(nameCell,
         element('td',{},isPatient?row.phone||'—':[row.council_type,row.council_number].filter(Boolean).join(' ')||'—'),
         status,controls);body.append(line);
     }
@@ -211,19 +228,39 @@ function openForm(existing) {
   const modal=element('section',{class:'modal',role:'dialog','aria-modal':'true','aria-label':existing?'Editar cadastro':'Novo cadastro'});
   const form=element('form');const grid=element('div',{class:'fields'});
   modal.append(element('h2',{},existing?'Editar cadastro':'Novo cadastro'));
+  if(currentTable==='patients'&&existing?.import_source_row){
+    const details=element('p',{class:'muted'},'Origem: linha '+existing.import_source_row+' da planilha importada'+(existing.possible_duplicate_name?' · Nome possivelmente repetido':'')+'.');
+    modal.append(details);
+    if(existing.cpf_check_digit_valid===false)modal.append(element('p',{class:'notice bad'},'Atenção: CPF informado na planilha não passou na verificação de dígitos. Confirme antes de utilizar.'));
+  }
   for(const [name,label,type,required] of schema) {
     const block=element('div',{class:type==='textarea'?'full':''});
-    const field=element(type==='textarea'?'textarea':['end_reason','pix_type'].includes(type)?'select':'input',{id:'field_'+name,name,class:'input'});
+    const field=element(type==='textarea'?'textarea':['end_reason','pix_type','sexo'].includes(type)?'select':'input',{id:'field_'+name,name,class:'input'});
     if(type==='end_reason')for(const [value,text] of [['','Não informado'],['alta','Alta'],['interrupcao','Interrompeu tratamento'],['outro','Outro']])field.append(new Option(text,value));
     if(type==='pix_type')for(const [value,text] of [['','Selecione o tipo'],['cpf','CPF'],['cnpj','CNPJ'],['celular','Celular'],['email','E-mail'],['aleatoria','Chave aleatória']])field.append(new Option(text,value));
-    if(type!=='textarea'&&type!=='end_reason'&&type!=='pix_type')field.type=type;
-    if(type==='number'){field.min='0';field.max='100';field.step='0.01';}
+    if(type==='sexo')for(const [value,text] of [['','Não informado'],['feminino','Feminino'],['masculino','Masculino'],['outro','Outro'],['prefere_nao_informar','Prefere não informar']])field.append(new Option(text,value));
+    if(!['textarea','end_reason','pix_type','sexo'].includes(type))field.type=type;
+    if(type==='number'){field.min='0';field.max=name==='default_share_pct'?'100':'99999';field.step=name==='default_share_pct'?'0.01':'1';}
     if(required)field.required=true;
     field.value=existing?.[name]??(name==='default_share_pct'?'40':'');
     if(['phone','guardian_phone'].includes(name)){
       field.value=maskPhone(field.value);
       field.addEventListener('input',()=>{field.value=maskPhone(field.value);});
       field.placeholder='(11) 99999-9999';
+    }
+    if(name==='cpf'){
+      field.value=maskPix(field.value,'cpf');
+      field.placeholder='000.000.000-00';
+      field.addEventListener('input',()=>{field.value=maskPix(field.value,'cpf');});
+    }
+    if(name==='postal_code'){
+      const postalMask=v=>{const d=String(v||'').replace(/\D/g,'').slice(0,8);return d.length>5?d.slice(0,5)+'-'+d.slice(5):d;};
+      field.value=postalMask(field.value);
+      field.placeholder='00000-000';
+      field.addEventListener('input',()=>{field.value=postalMask(field.value);});
+    }
+    if(name==='source_created_on'){
+      field.readOnly=true;field.title='Data original preservada da planilha';
     }
     block.append(element('label',{for:'field_'+name},label),field);grid.append(block);
   }
@@ -296,7 +333,7 @@ async function changeStatus(row) {
 }
 function exportCsv(rows,isPatient) {
   const cols=isPatient?
-    ['name','birth_date','phone','guardian_name','guardian_phone','email','address','start_date','end_date','end_reason','notes','active']:
+    ['name','phone','email','birth_date','cpf','rg','sex','street','street_number','neighborhood','city','state','postal_code','occupation','main_complaint','insurance_provider','insurance_member_number','class_group','weekdays','service_category','session_package_count','sessions_completed_count','active','start_date','end_date','end_reason','source_created_on','notes','address','possible_duplicate_name','import_source_row','import_source_filename']:
     ['name','phone','email','council_type','council_number','council_state','specialty','pix_key_type','pix_key','default_share_pct','notes','active'];
   const csvCell=value=>{
     const text=String(value??'').replace(/^[=+\-@\t\r]/,"'$&").replaceAll('"','""');
