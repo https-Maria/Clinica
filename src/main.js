@@ -3,6 +3,7 @@ import './style.css';
 import { renderModule, moduleItems } from './modules.js';
 import { maskPhone, maskPix, normalizePix, isValidPix } from './formatters.js';
 import { dashboardPendencies } from './dashboard.js';
+import { openPatientImport } from './import-patients.js';
 
 const app = document.querySelector('#app');
 const apiUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -174,6 +175,7 @@ function renderTable(view) {
   const actions=element('div',{class:'actions'});
   actions.append(btn('Exportar CSV',()=>exportCsv(data.filter(x=>!isPatient||!x.deleted_at),isPatient),'secondary'),
     btn(isPatient?'+ Novo paciente':'+ Novo profissional',()=>openForm(null)));
+  if(isPatient&&state.role==='admin')actions.append(btn('Importar CSV',()=>openPatientImport({supabase,refresh}),'secondary'));
   bar.append(search,actions);
   let showDeleted=false;
   if(isPatient&&state.role==='admin'){
