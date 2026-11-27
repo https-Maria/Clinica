@@ -50,3 +50,17 @@ Resultado esperado: **121 linhas**, **77 ativos**, **44 inativos**, **23 linhas 
 - As migrações deste projeto **já foram aplicadas** no banco atual. Não executar outra vez.
 
 Referência: https://supabase.com/docs/guides/database/import-data
+
+## Importação pelo próprio aplicativo (nova opção recomendada)
+
+O painel **Pacientes** da Clínica AnaCris agora apresenta o botão **Importar CSV** quando a conta conectada tem perfil administrativo.
+
+1. Entre como administradora no site da clínica.
+2. Abra **Pacientes → Importar CSV** e selecione o CSV preparado de 121 linhas.
+3. Confira a prévia (121 linhas, 77 ativos, 44 inativos e 23 nomes possivelmente repetidos) e confirme.
+4. O navegador transmite os lotes diretamente ao Supabase com a sessão autenticada. O arquivo não é enviado ao GitHub nem armazenado em um serviço intermediário.
+5. Confira o resultado na lista de pacientes e no SQL Editor. Se a conexão cair após um lote, reenvie **o mesmo CSV**: o importador consulta identificador da origem + número da linha e só tenta enviar linhas ainda ausentes.
+
+O código do importador fica em `src/import-patients.js`. A presença do botão no site depende de a implantação GitHub Pages da versão mais recente estar funcionando.
+
+**Atenção:** na data desta atualização, a ferramenta de banco conectada não permitiu gravar diretamente as linhas do CSV. Criar o botão de importação não significa que os dados dos pacientes já foram inseridos. Use uma das formas acima, e depois execute a consulta de conferência.
