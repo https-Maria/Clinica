@@ -37,7 +37,7 @@ test('exporta somente quatro colunas, com contadores e situação editável',asy
   assert.equal(ws.getCell('C6').value.formula,'COUNTIF(B10:B10000,"Inativo")');
   assert.equal(ws.getCell('A6').value.result,1);
   assert.equal(ws.getCell('C6').value.result,1);
-  assert.equal(ws.getCell('B5').value,null);
+  assert.equal(ws.getCell('B5').master.address,'A5');
   assert.equal(ws.getCell('A10').fill.fgColor.argb,'FFFFFFFF');
   assert.equal(ws.getCell('A11').fill.fgColor.argb,'FFEAF3FC');
   assert.equal(ws.getCell('A9').fill.fgColor.argb,'FF203D68');
