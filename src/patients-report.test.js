@@ -31,11 +31,13 @@ test('exporta somente quatro colunas, com contadores e situação editável',asy
   assert.equal(ws.getCell('B11').value,'Inativo');
   assert.equal(ws.getCell('D11').value,'Fisioterapia');
   assert.equal(ws.getCell('A12').value,null);
-  assert.equal(ws.getCell('A6').value.formula,'COUNTA(A10:A10000)');
-  assert.equal(ws.getCell('B6').value.formula,'COUNTIF(B10:B10000,"Ativo")');
+  assert.equal(ws.getCell('A5').value,'PACIENTES ATIVOS');
+  assert.equal(ws.getCell('C5').value,'PACIENTES INATIVOS');
+  assert.equal(ws.getCell('A6').value.formula,'COUNTIF(B10:B10000,"Ativo")');
   assert.equal(ws.getCell('C6').value.formula,'COUNTIF(B10:B10000,"Inativo")');
-  assert.equal(ws.getCell('B6').value.result,1);
+  assert.equal(ws.getCell('A6').value.result,1);
   assert.equal(ws.getCell('C6').value.result,1);
+  assert.equal(ws.getCell('B5').value,null);
   assert.equal(ws.getCell('A10').fill.fgColor.argb,'FFFFFFFF');
   assert.equal(ws.getCell('A11').fill.fgColor.argb,'FFEAF3FC');
   assert.equal(ws.getCell('A9').fill.fgColor.argb,'FF203D68');
@@ -45,7 +47,7 @@ test('exporta somente quatro colunas, com contadores e situação editável',asy
   assert.equal(ws.getCell('A4').value,null);
 });
 
-test('planilha sem pacientes tem totalizadores zero e somente quatro colunas',async()=>{
+test('planilha sem pacientes tem contadores ativos/inativos zero e somente quatro colunas',async()=>{
   const result=await buildPatientsWorkbook([]);
   const wb=new ExcelJS.Workbook();
   await wb.xlsx.load(Buffer.from(result.bytes));
@@ -53,6 +55,7 @@ test('planilha sem pacientes tem totalizadores zero e somente quatro colunas',as
   assert.equal(wb.worksheets.length,1);
   assert.equal(result.total,0);
   assert.equal(ws.getCell('A6').value.result,0);
+  assert.equal(ws.getCell('C6').value.result,0);
   assert.equal(ws.getCell('A10').value,null);
   assert.equal(ws.getCell('E9').value,null);
 });
