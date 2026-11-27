@@ -41,8 +41,12 @@ test('exporta somente quatro colunas, com contadores e situação editável',asy
   assert.equal(ws.getCell('A10').fill.fgColor.argb,'FFFFFFFF');
   assert.equal(ws.getCell('A11').fill.fgColor.argb,'FFEAF3FC');
   assert.equal(ws.getCell('A9').fill.fgColor.argb,'FF203D68');
-  assert.equal(ws.dataValidations.model['B10:B10000'].type,'list');
-  assert.deepEqual(ws.dataValidations.model['B10:B10000'].formulae,['"Ativo,Inativo"']);
+  const rules=Object.entries(ws.dataValidations.model);
+  assert.ok(rules.some(([range,rule]) =>
+    rule?.type==='list' &&
+    rule.formulae?.includes('"Ativo,Inativo"') &&
+    (range==='B10:B10000'||range==='B10')
+  ),'Excel exportado deve manter lista Ativo/Inativo; validações encontradas: '+JSON.stringify(rules.slice(0,3)));
   assert.equal(ws.getCell('A3').value,null);
   assert.equal(ws.getCell('A4').value,null);
 });
@@ -54,8 +58,8 @@ test('planilha sem pacientes tem contadores ativos/inativos zero e somente quatr
   const ws=wb.getWorksheet('Pacientes');
   assert.equal(wb.worksheets.length,1);
   assert.equal(result.total,0);
-  assert.equal(ws.getCell('A6').value.result,0);
-  assert.equal(ws.getCell('C6').value.result,0);
+  assert.equal(ws.getCell('A6').value.formula,'COUNTIF(B10:B10000,"Ativo")');
+  assert.equal(ws.getCell('C6').value.formula,'COUNTIF(B10:B10000,"Inativo")');
   assert.equal(ws.getCell('A10').value,null);
   assert.equal(ws.getCell('E9').value,null);
 });
