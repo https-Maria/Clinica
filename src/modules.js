@@ -341,7 +341,7 @@ async function renderReports(db,target,data,notify){
   }
   card.append(mini);
   const buttons=node('div','actions report-actions');
-  const exportPatientsButton=button('Exportar pacientes · Excel',async()=>{
+  const exportPatientsButton=button('Exportar pacientes · Excel (4 colunas)',async()=>{
     exportPatientsButton.disabled=true;
     const original=exportPatientsButton.textContent;
     exportPatientsButton.textContent='Preparando Excel…';
