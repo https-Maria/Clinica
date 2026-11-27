@@ -105,9 +105,8 @@ export async function buildPatientsWorkbook(records){
   }
   const active=patients.filter(x=>x.active).length;
   const last=Math.max(10000,patients.length+1010);
-  metric(sheet,1,1,'TOTAL', 'COUNTA(A10:A'+last+')',patients.length);
-  metric(sheet,2,2,'ATIVOS','COUNTIF(B10:B'+last+',"Ativo")',active);
-  metric(sheet,3,4,'INATIVOS','COUNTIF(B10:B'+last+',"Inativo")',patients.length-active);
+  metric(sheet,1,2,'PACIENTES ATIVOS','COUNTIF(B10:B'+last+',"Ativo")',active);
+  metric(sheet,3,4,'PACIENTES INATIVOS','COUNTIF(B10:B'+last+',"Inativo")',patients.length-active);
   sheet.getRow(5).height=24;
   sheet.getRow(6).height=25;
   sheet.getRow(7).height=25;
