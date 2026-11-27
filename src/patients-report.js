@@ -119,7 +119,7 @@ function asExportRows(records){
   return (records||[]).filter(row=>!row.deleted_at).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{sensitivity:'base'}));
 }
 export async function buildPatientsWorkbook(records){
-  const module=await import('exceljs/dist/exceljs.min.js');
+  const module=await import('exceljs');
   const ExcelJS=module.default?.Workbook?module.default:module.Workbook?module:module.default;
   if(!ExcelJS?.Workbook)throw new Error('Biblioteca de exportação indisponível.');
   const patients=asExportRows(records);
