@@ -126,7 +126,7 @@ export async function exportPatientsExcel(records){
   }));
   const a=document.createElement('a');
   a.href=url;
-  a.download='Relatorio_Pacientes_AnaCris_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  a.download='Relatorio_Pacientes_AnaCris_'+new Date().toISOString().slice(0,19).replaceAll(':','-')+'.xlsx';
   document.body.append(a);
   a.click();
   a.remove();
