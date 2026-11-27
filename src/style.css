@@ -11,3 +11,10 @@
 .sidebar{position:relative;max-height:none;overflow:visible}
 .menu{padding:3px 0 7px}
 }
+
+/* Campos e avisos do cadastro expandido de pacientes */
+.potential-duplicate{display:block;width:max-content;max-width:100%;font-size:.72rem;font-weight:600;color:#8b6514;background:#fff4cf;padding:4px 8px;margin-top:5px;border-radius:18px}
+.fields .full textarea{min-height:76px}
+.fields input[readonly]{background:#f2f6f6;color:#5e777b;cursor:not-allowed}
+.modal>.notice.bad{margin:12px 0}
+@media(max-width:680px){.potential-duplicate{white-space:normal}.fields{gap:12px}}
